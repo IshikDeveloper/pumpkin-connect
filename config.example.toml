@@ -1,0 +1,5 @@
+# Local Pumpkin server listener.
+backend = "127.0.0.1:25566"
+
+# Minekube Connect edge settings will be added when its client protocol
+# implementation is available.

@@ -53,18 +53,59 @@ jobs:
         with:
           name: pumpkin-connect-${{ matrix.target }}
           path: dist/*
+          if-no-files-found: error
 
   publish:
     name: Publish GitHub release
+    # Publish every artifact that completed successfully, even if another
+    # platform build failed or was cancelled.
+    if: ${{ always() }}
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download successful build artifacts
+        uses: actions/download-artifact@v4
         with:
           path: dist
           pattern: pumpkin-connect-*
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+
+      - name: Generate checksums and release notes
+        shell: bash
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist/*)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "No build artifacts were produced; refusing to publish an empty release."
+            exit 1
+          fi
+
+          sha256sum "${assets[@]}" > dist/SHA256SUMS.txt
+
+          {
+            echo "## Build status"
+            echo
+            if [ "$BUILD_RESULT" = "success" ]; then
+              echo "All platform builds completed successfully."
+            else
+              echo "**Some platform builds did not complete successfully** (matrix result: $BUILD_RESULT). This release contains the artifacts from successful builds only."
+            fi
+            echo
+            echo "## Available assets"
+            for asset in "${assets[@]}"; do
+              echo "- $(basename "$asset")"
+            done
+            echo "- SHA256SUMS.txt"
+          } > release-notes.md
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: dist/*
+          body_path: release-notes.md
+          files: |
+            dist/*
+          fail_on_unmatched_files: true

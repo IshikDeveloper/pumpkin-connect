@@ -1,0 +1,11 @@
+[package]
+name = "pumpkin-connect"
+version = "0.1.0"
+edition = "2024"
+description = "Experimental Rust connector scaffold for Pumpkin Minecraft servers"
+license = "MIT"
+repository = "https://github.com/IshikDeveloper/pumpkin-connect"
+
+[[bin]]
+name = "pumpkin-connect"
+path = "src/main.rs"
